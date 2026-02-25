@@ -365,8 +365,24 @@ func (s *DefaultStorageFactory) ResourcePrefix(groupResource schema.GroupResourc
 		etcdResourcePrefix = exactResourceOverride.etcdResourcePrefix
 	}
 	if len(etcdResourcePrefix) == 0 {
-		etcdResourcePrefix = strings.ToLower(chosenStorageResource.Resource)
+		// Use group + "/" + resource format to distinguish resources with the same
+		// name in different API groups. For the core API group (empty string),
+		// return only the lowercased resource name for backward compatibility.
+		etcdResourcePrefix = normalizedResourceID(chosenStorageResource)
 	}
 
 	return etcdResourcePrefix
+}
+
+// normalizedResourceID returns a normalized resource ID that can be used as a map key
+// or storage prefix. It uses group + "/" + resource format to distinguish resources
+// with the same name in different API groups, preventing silent deduplication when
+// two groups share a resource name. For the core API group (empty string), it returns
+// only the lowercased resource name for backward compatibility.
+func normalizedResourceID(gr schema.GroupResource) string {
+	resource := strings.ToLower(gr.Resource)
+	if len(gr.Group) == 0 {
+		return resource
+	}
+	return strings.ToLower(gr.Group) + "/" + resource
 }
