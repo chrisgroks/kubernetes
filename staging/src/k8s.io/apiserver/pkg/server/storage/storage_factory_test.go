@@ -122,6 +122,43 @@ func (c *newStorageCodecRecorder) Decorators(f newStorageCodecFn) newStorageCode
 	}
 }
 
+func TestNormalizedResourceID(t *testing.T) {
+	tests := []struct {
+		name     string
+		gr       schema.GroupResource
+		expected string
+	}{
+		{
+			name:     "core API uses resource only",
+			gr:       schema.GroupResource{Group: "", Resource: "pods"},
+			expected: "pods",
+		},
+		{
+			name:     "non-core API uses group/resource format",
+			gr:       schema.GroupResource{Group: "apps", Resource: "deployments"},
+			expected: "apps/deployments",
+		},
+		{
+			name:     "distinguishes same resource name in different groups",
+			gr:       schema.GroupResource{Group: "example.com", Resource: "foos"},
+			expected: "example.com/foos",
+		},
+		{
+			name:     "lowercases group and resource",
+			gr:       schema.GroupResource{Group: "Apps", Resource: "Deployments"},
+			expected: "apps/deployments",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := normalizedResourceID(tc.gr)
+			if got != tc.expected {
+				t.Errorf("normalizedResourceID(%v) = %q, want %q", tc.gr, got, tc.expected)
+			}
+		})
+	}
+}
+
 func TestConfigurableStorageFactory(t *testing.T) {
 	var emptyResource schema.GroupResource
 
