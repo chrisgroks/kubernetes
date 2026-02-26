@@ -42,13 +42,102 @@ import (
 )
 
 // SpecialDefaultResourcePrefixes are prefixes compiled into Kubernetes.
+// All built-in resources must be listed here to preserve etcd storage paths.
+// The fallback in DefaultStorageFactory.ResourcePrefix uses group+"/"+resource
+// format for resources not in this map, which properly distinguishes resources
+// with the same name in different API groups.
 var SpecialDefaultResourcePrefixes = map[schema.GroupResource]string{
-	{Group: "", Resource: "replicationcontrollers"}:     "controllers",
-	{Group: "", Resource: "endpoints"}:                  "services/endpoints",
-	{Group: "", Resource: "nodes"}:                      "minions",
-	{Group: "", Resource: "services"}:                   "services/specs",
-	{Group: "extensions", Resource: "ingresses"}:        "ingress",
-	{Group: "networking.k8s.io", Resource: "ingresses"}: "ingress",
+	// Core API
+	{Group: "", Resource: "configmaps"}:             "configmaps",
+	{Group: "", Resource: "endpoints"}:              "services/endpoints",
+	{Group: "", Resource: "events"}:                 "events",
+	{Group: "", Resource: "limitranges"}:            "limitranges",
+	{Group: "", Resource: "namespaces"}:             "namespaces",
+	{Group: "", Resource: "nodes"}:                  "minions",
+	{Group: "", Resource: "persistentvolumeclaims"}: "persistentvolumeclaims",
+	{Group: "", Resource: "persistentvolumes"}:      "persistentvolumes",
+	{Group: "", Resource: "podtemplates"}:           "podtemplates",
+	{Group: "", Resource: "pods"}:                   "pods",
+	{Group: "", Resource: "replicationcontrollers"}: "controllers",
+	{Group: "", Resource: "resourcequotas"}:         "resourcequotas",
+	{Group: "", Resource: "secrets"}:                "secrets",
+	{Group: "", Resource: "serviceaccounts"}:        "serviceaccounts",
+	{Group: "", Resource: "services"}:               "services/specs",
+	// Apps
+	{Group: "apps", Resource: "controllerrevisions"}: "controllerrevisions",
+	{Group: "apps", Resource: "daemonsets"}:          "daemonsets",
+	{Group: "apps", Resource: "deployments"}:         "deployments",
+	{Group: "apps", Resource: "replicasets"}:         "replicasets",
+	{Group: "apps", Resource: "statefulsets"}:        "statefulsets",
+	// Extensions (cohabitating with apps/networking)
+	{Group: "extensions", Resource: "daemonsets"}:      "daemonsets",
+	{Group: "extensions", Resource: "deployments"}:     "deployments",
+	{Group: "extensions", Resource: "ingresses"}:       "ingress",
+	{Group: "extensions", Resource: "networkpolicies"}: "networkpolicies",
+	{Group: "extensions", Resource: "replicasets"}:     "replicasets",
+	// Autoscaling
+	{Group: "autoscaling", Resource: "horizontalpodautoscalers"}: "horizontalpodautoscalers",
+	// Batch
+	{Group: "batch", Resource: "cronjobs"}: "cronjobs",
+	{Group: "batch", Resource: "jobs"}:     "jobs",
+	// Certificates
+	{Group: "certificates.k8s.io", Resource: "certificatesigningrequests"}: "certificatesigningrequests",
+	{Group: "certificates.k8s.io", Resource: "clustertrustbundles"}:        "clustertrustbundles",
+	{Group: "certificates.k8s.io", Resource: "podcertificaterequests"}:     "podcertificaterequests",
+	// Coordination
+	{Group: "coordination.k8s.io", Resource: "leasecandidates"}: "leasecandidates",
+	{Group: "coordination.k8s.io", Resource: "leases"}:          "leases",
+	// Discovery
+	{Group: "discovery.k8s.io", Resource: "endpointslices"}: "endpointslices",
+	// Events
+	{Group: "events.k8s.io", Resource: "events"}: "events",
+	// Networking
+	{Group: "networking.k8s.io", Resource: "ingressclasses"}:  "ingressclasses",
+	{Group: "networking.k8s.io", Resource: "ingresses"}:       "ingress",
+	{Group: "networking.k8s.io", Resource: "ipaddresses"}:     "ipaddresses",
+	{Group: "networking.k8s.io", Resource: "networkpolicies"}: "networkpolicies",
+	{Group: "networking.k8s.io", Resource: "servicecidrs"}:    "servicecidrs",
+	// Policy
+	{Group: "policy", Resource: "poddisruptionbudgets"}: "poddisruptionbudgets",
+	{Group: "policy", Resource: "podsecuritypolicies"}:  "podsecuritypolicies",
+	// Flow control
+	{Group: "flowcontrol.apiserver.k8s.io", Resource: "flowschemas"}:                 "flowschemas",
+	{Group: "flowcontrol.apiserver.k8s.io", Resource: "prioritylevelconfigurations"}: "prioritylevelconfigurations",
+	// Storage
+	{Group: "storage.k8s.io", Resource: "csidrivers"}:              "csidrivers",
+	{Group: "storage.k8s.io", Resource: "csinodes"}:                "csinodes",
+	{Group: "storage.k8s.io", Resource: "csistoragecapacities"}:    "csistoragecapacities",
+	{Group: "storage.k8s.io", Resource: "storageclasses"}:          "storageclasses",
+	{Group: "storage.k8s.io", Resource: "volumeattachments"}:       "volumeattachments",
+	{Group: "storage.k8s.io", Resource: "volumeattributesclasses"}: "volumeattributesclasses",
+	// Storage migration
+	{Group: "storagemigration.k8s.io", Resource: "storageversionmigrations"}: "storageversionmigrations",
+	// RBAC
+	{Group: "rbac.authorization.k8s.io", Resource: "clusterrolebindings"}: "clusterrolebindings",
+	{Group: "rbac.authorization.k8s.io", Resource: "clusterroles"}:        "clusterroles",
+	{Group: "rbac.authorization.k8s.io", Resource: "rolebindings"}:        "rolebindings",
+	{Group: "rbac.authorization.k8s.io", Resource: "roles"}:               "roles",
+	// Admission registration
+	{Group: "admissionregistration.k8s.io", Resource: "mutatingadmissionpolicybindings"}:   "mutatingadmissionpolicybindings",
+	{Group: "admissionregistration.k8s.io", Resource: "mutatingadmissionpolicies"}:         "mutatingadmissionpolicies",
+	{Group: "admissionregistration.k8s.io", Resource: "validatingadmissionpolicybindings"}: "validatingadmissionpolicybindings",
+	{Group: "admissionregistration.k8s.io", Resource: "validatingadmissionpolicies"}:       "validatingadmissionpolicies",
+	{Group: "admissionregistration.k8s.io", Resource: "validatingwebhookconfigurations"}:   "validatingwebhookconfigurations",
+	{Group: "admissionregistration.k8s.io", Resource: "mutatingwebhookconfigurations"}:     "mutatingwebhookconfigurations",
+	// Scheduling
+	{Group: "scheduling.k8s.io", Resource: "priorityclasses"}: "priorityclasses",
+	{Group: "scheduling.k8s.io", Resource: "workloads"}:       "workloads",
+	// API
+	{Group: "apiregistration.k8s.io", Resource: "apiservices"}:        "apiregistration.k8s.io/apiservices",
+	{Group: "internal.apiserver.k8s.io", Resource: "storageversions"}: "storageversions",
+	// Node
+	{Group: "node.k8s.io", Resource: "runtimeclasses"}: "runtimeclasses",
+	// Resource
+	{Group: "resource.k8s.io", Resource: "deviceclasses"}:          "deviceclasses",
+	{Group: "resource.k8s.io", Resource: "devicetaintrules"}:       "devicetaintrules",
+	{Group: "resource.k8s.io", Resource: "resourceclaimtemplates"}: "resourceclaimtemplates",
+	{Group: "resource.k8s.io", Resource: "resourceclaims"}:         "resourceclaims",
+	{Group: "resource.k8s.io", Resource: "resourceslices"}:         "resourceslices",
 }
 
 // DefaultWatchCacheSizes defines default resources for which watchcache
@@ -82,7 +171,7 @@ func NewStorageFactoryConfigEffectiveVersion(effectiveVersion basecompatibility.
 		coordination.Resource("leasecandidates").WithVersion("v1beta1"),
 		certificates.Resource("clustertrustbundles").WithVersion("v1beta1"),
 		certificates.Resource("podcertificaterequests").WithVersion("v1beta1"),
-		storagemigration.Resource("storagemigrations").WithVersion("v1beta1"),
+		storagemigration.Resource("storageversionmigrations").WithVersion("v1beta1"),
 		resource.Resource("devicetaintrules").WithVersion("v1alpha3"),
 		scheduling.Resource("workloads").WithVersion("v1alpha1"),
 	}
