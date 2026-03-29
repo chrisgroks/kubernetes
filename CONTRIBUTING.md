@@ -1,6 +1,6 @@
 # Contributing
 
-Welcome to Kubernetes! To learn more about contributing to the [Kubernetes code repo](README.md), check out the [Contributor's Guide](https://git.k8s.io/community/contributors/guide/).
+Welcome to Kubernetes! To learn more about contributing to the [Kubernetes code repository](README.md), see the [Contributor's Guide](https://git.k8s.io/community/contributors/guide/).
 
 The [Kubernetes community repo](https://github.com/kubernetes/community) contains information about how to get started, how the community organizes, and more.
 
